@@ -1,0 +1,60 @@
+# Development config tuned for RTX 5070 Laptop GPU (8 GB VRAM)
+model_name: gpt2
+dataset:
+  name: Nan-Do/code-search-net-python   # Parquet-backed CodeSearchNet Python (alternative: bigcode/the-stack-smol with data_dir: data/python)
+  config: null
+  split: train
+  num_docs: 5000
+  val_docs: 500
+  block_size: 256
+  seed: 42
+
+eval:
+  wikitext_dataset: Salesforce/wikitext
+  wikitext_config: wikitext-2-raw-v1
+  wikitext_split: test
+  wikitext_max_tokens: 32768
+  wikitext_stride: 256
+  lambada_dataset: EleutherAI/lambada_openai
+  lambada_max_examples: 200
+
+training:
+  batch_size: 4
+  grad_accum_steps: 4
+  learning_rate: 5.0e-5
+  sgd_learning_rate: 1.0e-2
+  sgd_momentum: 0.9
+  weight_decay: 0.0
+  max_steps: 400
+  warmup_steps: 20
+  bf16: true
+  fp16: false
+  gradient_checkpointing: true
+  eval_every: 100
+  checkpoint_every: 100
+  norm_eps: 0.0
+
+aug_lag:
+  outer_iters: 8
+  inner_steps: 50
+  c: 1.0
+  mu_init: 0.0
+  c_growth: 1.0
+  c_max: 100.0
+  per_layer: false
+
+primal_dual:
+  outer_iters: 8
+  inner_steps: 50
+  dual_lr: 1.0
+  mu_init: 0.0
+
+lora:
+  r: 8
+  alpha: 16
+  dropout: 0.05
+
+sweep:
+  seeds: [0, 1]
+  radius_fractions: [0.10, 0.25, 0.50, 0.75, 1.00, 1.25, 1.50]
+  l2_sp_lambdas: [1.0e-5, 1.0e-4, 5.0e-4, 1.0e-3, 5.0e-3, 1.0e-2, 5.0e-2]

@@ -1,0 +1,18 @@
+{
+  "seed": 42,
+  "unconstrained_drift_D": 2.6402104801920414,
+  "unconstrained_task_loss": 0.5347558169498604,
+  "unconstrained_pretrain_loss": 0.8228088189490336,
+  "pretrain_loss_at_theta0": 0.6139652251739317,
+  "max_active_mu_vs_neg_dL_dr_error": 1.4535608109780829e-05,
+  "max_active_l2_sp_lam_mu_over_r_theta_err": 7.446878860907123e-07,
+  "max_active_l2_sp_lam_mu_theta_err": 0.4973774022228035,
+  "max_active_nonsquared_lam_mu_theta_err": 7.227259376400731e-07,
+  "nonbinding_max_mu": 0.0,
+  "h2_mid_radius": 1.3201052400960207,
+  "h2_exact_mu": 0.0646939002303692,
+  "h2_al_final_mu": 0.06469387974476248,
+  "h2_pd_final_mu": 0.0,
+  "h2_al_mu_std_last20": 5.197834605320271e-11,
+  "h2_pd_mu_std_last20": 0.4358730205836207
+}

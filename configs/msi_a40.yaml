@@ -1,0 +1,60 @@
+# Full experiment config for MSI A40 / L40s (48 GB VRAM)
+model_name: gpt2
+dataset:
+  name: Nan-Do/code-search-net-python   # Parquet-backed CodeSearchNet Python (alternative: bigcode/the-stack-smol with data_dir: data/python)
+  config: null
+  split: train
+  num_docs: 25000
+  val_docs: 1000
+  block_size: 512
+  seed: 42
+
+eval:
+  wikitext_dataset: Salesforce/wikitext
+  wikitext_config: wikitext-2-raw-v1
+  wikitext_split: test
+  wikitext_max_tokens: null   # full test split
+  wikitext_stride: 512
+  lambada_dataset: EleutherAI/lambada_openai
+  lambada_max_examples: 1000
+
+training:
+  batch_size: 16
+  grad_accum_steps: 2
+  learning_rate: 5.0e-5
+  sgd_learning_rate: 1.0e-2
+  sgd_momentum: 0.9
+  weight_decay: 0.0
+  max_steps: 1200
+  warmup_steps: 50
+  bf16: true
+  fp16: false
+  gradient_checkpointing: false
+  eval_every: 200
+  checkpoint_every: 200
+  norm_eps: 0.0
+
+aug_lag:
+  outer_iters: 12
+  inner_steps: 100
+  c: 1.0
+  mu_init: 0.0
+  c_growth: 1.0
+  c_max: 100.0
+  per_layer: false
+
+primal_dual:
+  outer_iters: 12
+  inner_steps: 100
+  dual_lr: 1.0
+  mu_init: 0.0
+
+lora:
+  r: 8
+  alpha: 16
+  dropout: 0.05
+
+sweep:
+  seeds: [0, 1, 2]
+  radius_fractions: [0.10, 0.25, 0.50, 0.75, 0.90, 1.00, 1.15, 1.40]
+  l2_sp_lambdas: [1.0e-5, 5.0e-5, 1.0e-4, 5.0e-4, 1.0e-3, 5.0e-3, 1.0e-2, 5.0e-2, 1.0e-1]
