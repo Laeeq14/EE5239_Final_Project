@@ -57,6 +57,34 @@ Completed unconstrained `gpt2` (124M) fine-tuning on Python code (`configs/lapto
 
 Forgetting is clearly measurable across both metrics (`WikiText PPL` +55%, `LAMBADA Acc` -20 pp), confirming strong signal for the constrained sweeps.
 
+### 4. Local 2-Seed Dev Sweep Complete (`outputs/dev_sweep/`: 32/32 Runs)
+Completed `plain`, `aug_lag`, `proj_adamw`, and `primal_dual` across 2 seeds and 7 radii (`[0.10, 0.25, 0.50, 0.75, 1.00, 1.25, 1.50] × D`, $D \approx 13.88$):
+
+- **H3 Sensitivity (`outputs/dev_sweep/analysis/sensitivity_h3.csv`)** — 2-seed mean ± std:
+
+| Radius $r$ | Drift Achieved | Code Val Loss | $\mu^*$ (`aug_lag`) | Finite-Diff $-dL^*/dr$ |
+|---:|---:|---:|---:|---:|
+| 1.388 ($0.10D$) | 1.380 | $1.8180 \pm 0.0009$ | $0.0972 \pm 0.0011$ | $0.0453 \pm 0.0004$ *(forward secant)* |
+| 3.470 ($0.25D$) | 3.468 | $1.7237 \pm 0.0017$ | $0.0381 \pm 0.0011$ | $0.0351 \pm 0.0002$ |
+| 6.940 ($0.50D$) | 6.940 | $1.6611 \pm 0.0017$ | $0.0151 \pm 0.0004$ | $0.0109 \pm 0.0001$ |
+| 10.410 ($0.75D$) | 10.410 | $1.6480 \pm 0.0027$ | $0.00084 \pm 0.00029$ | $0.00201 \pm 0.00001$ |
+| 13.880 ($1.00D$) | 13.860 | $1.6472 \pm 0.0016$ | $0.00000$ | $0.00016$ |
+| 17.350 ($1.25D$) | 13.941 | $1.6469 \pm 0.0025$ | $0.00000$ | $0.00011$ |
+| 20.821 ($1.50D$) | 13.987 | $1.6464 \pm 0.0025$ | $0.00000$ | $0.00012$ |
+
+- **Tradeoff & Pareto Frontier (`outputs/dev_sweep/analysis/lm_tradeoff_wikitext.png`)**:
+  - Both `aug_lag` and `proj_adamw` improve on the `early_stop` frontier.
+  - At equal $L_2$ drift ($r = 1.39$ or $3.47$), `aug_lag` reaches substantially lower code loss (`1.818` vs. `1.962` at $r=1.39$) while `proj_adamw` under-optimizes $L_{\text{task}}$ because coordinate-wise rescaling after AdamW is a heuristic rather than a Euclidean-metric projection.
+- **H2 Stability (`outputs/dev_sweep/analysis/lm_oscillation_h2.png`)**:
+  - At $r = 10.41$, `primal_dual` spikes $\mu \to 0.83$ at outer iteration 3 and collapses $g(\theta) \to -9.4$ (`final_drift = 2.82–2.92`), whereas `aug_lag` converges smoothly to $g(\theta) \approx 0$.
+
+### 5. MSI Full Sweep In Progress (`configs/msi_a40.yaml` on Agate `agd08`)
+- Environment set up on MSI Agate (`ee5239` conda env, CUDA PyTorch) and Priority 1 (`plain`, `aug_lag`, `proj_adamw`, `primal_dual`, 25k docs, `block_size=512`, 1,200 steps, 3 seeds) launched.
+- Unconstrained 3-seed baseline calibration completed on MSI:
+  - `plain` drift $D$: `26.888` (seed 0), `26.650` (seed 1), `26.708` (seed 2)
+  - WikiText-2 PPL: `24.64 -> 46.89 / 46.53 / 46.66` (+89% increase, tight seed consistency)
+- Also added `.gitignore` and `cleanup_checkpoint_on_done=True` in `trainer.py` so completed runs remove ~1.5 GB `checkpoint_latest.pt` files after saving `run_summary.json` (staying well within MSI's 200 GB user quota).
+
 ---
 
 ## Repository Structure
@@ -116,6 +144,10 @@ python scripts/analyze_results.py --sweep-dir outputs/msi_sweep --out-dir output
 ```
 
 ## Next Steps
-1. Tune `aug_lag` penalty parameter $c$ and verify H2 damping vs. `primal_dual` at $r = 0.5 D \approx 6.94$ on `laptop_dev.yaml`.
-2. Run the core dev sweep (`plain`, `aug_lag`, `proj_adamw`, `primal_dual`) locally to validate H3 sensitivity curves before launching the full 3-seed sweep on MSI.
-3. Run the full MSI sweep (`configs/msi_a40.yaml`) including `proj_sgd`, `l2_sp`, `lora`, and optional H4 (`--include-per-layer`) / weak-shift contrast domain.
+1. Wait for Priority 1 (`plain`, `aug_lag`, `proj_adamw`, `primal_dual`) on MSI `agd08` to finish.
+2. Run Priority 2 (`proj_sgd`, `l2_sp`, `lora`) and `scripts/analyze_results.py` on MSI:
+   ```bash
+   python scripts/run_sweep.py --config configs/msi_a40.yaml --out-dir outputs/msi_sweep --methods proj_sgd l2_sp lora
+   python scripts/analyze_results.py --sweep-dir outputs/msi_sweep --out-dir outputs/msi_sweep/analysis
+   ```
+3. Optional Priority 3: run `--methods aug_lag --include-per-layer` for H4 (per-layer vs. global radii) and/or a weak-shift contrast domain (e.g., PubMed abstracts).
